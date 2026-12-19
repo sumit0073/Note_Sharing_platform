@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { canReadNoteMetadata } from "@/lib/note-access";
-import { NoteCard } from "@/components/note-card";
-import { WebCard } from "@/components/web-card";
+import { BookmarkGrid } from "@/components/bookmark-grid";
+import { Workspace } from "@/components/workspace";
 import { requireActivePageUser } from "@/lib/session";
 import { normalizeExternalResource } from "@/lib/search/external-source";
 import { average } from "@/lib/utils";
@@ -25,56 +25,63 @@ export default async function LibraryPage() {
   });
 
   const safeBookmarks = bookmarks
-    .filter((bookmark) => !bookmark.note || canReadNoteMetadata({
-      status: bookmark.note.status,
-      uploaderId: bookmark.note.uploaderId,
-      viewerId: user.id,
-      viewerRole: user.role,
-    }))
+    .filter(
+      (bookmark) =>
+        !bookmark.note ||
+        canReadNoteMetadata({
+          status: bookmark.note.status,
+          uploaderId: bookmark.note.uploaderId,
+          viewerId: user.id,
+          viewerRole: user.role,
+        }),
+    )
     .map((bookmark) => ({
       ...bookmark,
-      external: bookmark.external ? normalizeExternalResource(bookmark.external) : null,
+      external: bookmark.external
+        ? normalizeExternalResource(bookmark.external)
+        : null,
     }))
     .filter((bookmark) => bookmark.note || bookmark.external);
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="font-serif text-4xl">My library</h1>
-      <p className="mt-2 text-muted">Community notes and external resources you saved.</p>
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        {safeBookmarks.length === 0 && <p className="text-muted">Nothing saved yet.</p>}
-        {safeBookmarks.map((bookmark) =>
-          bookmark.note ? (
-            <NoteCard
-              key={bookmark.id}
-              note={{
-                id: bookmark.note.id,
-                title: bookmark.note.title,
-                description: bookmark.note.description,
-                avgRating: average(bookmark.note.ratings.map((r) => r.rating)),
-                ratingCount: bookmark.note.ratings.length,
-                downloads: bookmark.note.downloads,
-                resourceType: bookmark.note.resourceType,
-                verifiedAt: bookmark.note.verifiedAt,
-                tags: bookmark.note.tags.map((entry) => entry.tag.name),
-                subject: bookmark.note.subject,
-              }}
-            />
-          ) : bookmark.external ? (
-            <WebCard
-              key={bookmark.id}
-              resource={{
-                title: bookmark.external.title,
-                description: bookmark.external.description,
-                url: bookmark.external.url,
-                domain: bookmark.external.domain,
-                source: bookmark.external.domain,
-                sourceType: bookmark.external.sourceType,
-              }}
-            />
-          ) : null,
-        )}
-      </div>
-    </section>
+    <Workspace user={user} active="/library">
+      <h1 className="font-serif text-4xl">My bookmarks</h1>
+      <p className="mt-2 text-muted">
+        Your saved notes and external resources.
+      </p>
+      <BookmarkGrid
+        viewerId={user.id}
+        initial={safeBookmarks.map((b) => ({
+          id: b.id,
+          date: b.createdAt?.toISOString() ?? "",
+          note: b.note
+            ? {
+                id: b.note.id,
+                title: b.note.title,
+                description: b.note.description,
+                avgRating: average(b.note.ratings.map((r) => r.rating)),
+                ratingCount: b.note.ratings.length,
+                downloads: b.note.downloads,
+                resourceType: b.note.resourceType,
+                verifiedAt: b.note.verifiedAt?.toISOString(),
+                tags: b.note.tags.map((t) => t.tag.name),
+                subject: b.note.subject,
+                uploaderId: b.note.uploaderId,
+                fileType: b.note.fileType,
+              }
+            : undefined,
+          external: b.external
+            ? {
+                title: b.external.title,
+                description: b.external.description,
+                url: b.external.url,
+                domain: b.external.domain,
+                source: b.external.domain,
+                sourceType: b.external.sourceType,
+              }
+            : undefined,
+        }))}
+      />
+    </Workspace>
   );
 }

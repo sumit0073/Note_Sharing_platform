@@ -24,6 +24,11 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  suggestions           Suggestion[]
+  suggestionReplies     SuggestionReply[]
+  suggestionVotes       SuggestionVote[]
+  roleApplications      RoleApplication[]
+  notificationReads     NotificationRead[]
   notes                 Note[]
   verifiedNotes         Note[] @relation("NoteVerifier")
   supportTickets        SupportTicket[]
@@ -96,6 +101,7 @@ model Note {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  suggestions Suggestion[]
   tags      NoteTag[]
   ratings   Rating[]
   bookmarks Bookmark[]
@@ -199,4 +205,71 @@ model SupportTicket {
   updatedAt DateTime @updatedAt
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+model Suggestion {
+  id String @id @default(cuid())
+  noteId String
+  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  page Int
+  anchor Json
+  quote String
+  kind String
+  body String
+  status String @default("SUBMITTED")
+  feedback String?
+  reviewedById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  replies SuggestionReply[]
+  votes SuggestionVote[]
+  @@index([noteId, page])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SuggestionReply {
+  id String @id @default(cuid())
+  suggestionId String
+  suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body String
+  createdAt DateTime @default(now())
+  @@index([suggestionId, createdAt])
+}
+
+model SuggestionVote {
+  suggestionId String
+  suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([suggestionId, userId])
+}
+
+model RoleApplication {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role String
+  details Json
+  status String @default("SUBMITTED")
+  feedback String?
+  reviewedById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model NotificationRead {
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId String
+  removed Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@id([userId, eventId])
+  @@index([createdAt])
 }

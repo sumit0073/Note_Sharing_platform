@@ -8,14 +8,15 @@ export function SiteFooter() {
         <div className="flex items-start gap-3 sm:items-center">
           <BrandLogo size="sm" showWordmark={false} href="/" />
           <p>
-            <span className="font-serif text-ink">StudySphere</span> is a discovery layer for
-            academic notes and trusted educational sources.
+            <span className="font-serif text-ink">StudySphere</span> is a
+            discovery layer for academic notes and trusted educational sources.
           </p>
         </div>
         <div className="flex gap-4">
           <Link href="/explore">Explore</Link>
           <Link href="/search">Search</Link>
           <Link href="/upload">Upload</Link>
+          <Link href="/guidelines">Guidelines</Link>
         </div>
       </div>
     </footer>
