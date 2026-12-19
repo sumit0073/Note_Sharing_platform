@@ -59,6 +59,7 @@ export default async function NotePage({
   const fileUrl = ensured?.relativePath ?? note.fileUrl;
   const previewUrl = `/api/files/${fileUrl}`;
   const fileAvailable = Boolean(ensured?.available) || pendingAvailable;
+  const downloadFormat = ensured?.restored ? "pdf" : note.fileType;
 
   return (
     <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1.4fr_0.8fr]">
@@ -99,22 +100,23 @@ export default async function NotePage({
             <div className="p-8 text-sm text-muted">
               This file is currently unavailable. Please try again later.
             </div>
-          ) : note.fileType === "pdf" ? (
+          ) : downloadFormat === "pdf" ? (
             <iframe title="PDF preview" src={previewUrl} className="h-[70vh] w-full" />
           ) : (
             <div className="p-8 text-sm text-muted">
-              Preview is available for PDFs. Download the {note.fileType.toUpperCase()} file to view
-              it.
+              Preview is available for PDFs. Download the {downloadFormat.toUpperCase()} file to view
+              it. {["doc", "ppt"].includes(downloadFormat) ? "Legacy Office files keep their original bytes; verification status appears in the downloaded filename." : "The downloaded copy includes StudySphere’s verification status."}
             </div>
           )}
         </div>
       </div>
       <aside className="space-y-4">
-        {reviewingRevision ? (fileAvailable && <Link href={`/api/notes/${note.id}/download`} className="rounded-full bg-forest px-4 py-2 text-white">Download for review</Link>) : note.status === "PUBLISHED" && <NoteActions
+        {reviewingRevision ? (fileAvailable && <Link href={`/api/notes/${note.id}/download`} className="rounded-full bg-forest px-4 py-2 text-white">Download {downloadFormat.toUpperCase()} for review</Link>) : note.status === "PUBLISHED" && <NoteActions
           noteId={note.id}
           searchId={searchId}
           isSignedIn={Boolean(session?.user)}
           fileAvailable={fileAvailable}
+          fileType={downloadFormat}
           canRate={Boolean(session?.user && session.user.id !== note.uploaderId)}
         />}
       </aside>

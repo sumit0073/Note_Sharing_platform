@@ -9,12 +9,14 @@ export function NoteActions({
   canRate,
   isSignedIn,
   fileAvailable = true,
+  fileType,
 }: {
   noteId: string;
   searchId?: string;
   canRate: boolean;
   isSignedIn: boolean;
   fileAvailable?: boolean;
+  fileType?: string;
 }) {
   const [rating, setRating] = useState(0);
   const [message, setMessage] = useState("");
@@ -125,7 +127,7 @@ export function NoteActions({
             }}
             className="rounded-full bg-forest px-4 py-2 text-sm text-white hover:bg-forest-dark"
           >
-            Download
+            Download{fileType ? ` ${fileType.toUpperCase()}` : ""}
           </a>
         )}
         <button type="button" onClick={bookmark} className="rounded-full border border-line px-4 py-2 text-sm">

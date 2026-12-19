@@ -7,6 +7,7 @@ import { verifyStoredObject } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage";
 import { ensureNoteFile } from "@/lib/note-files";
 import { NextResponse } from "next/server";
+import { verificationLabel, watermarkedDownload } from "@/lib/document-watermark";
 
 function fileMissingResponse(request: Request) {
   if (wantsHtml(request) || request.headers.get("sec-fetch-dest") === "iframe") {
@@ -44,25 +45,29 @@ export async function GET(
   // Reject unrelated paths before any storage work.
   if (relative !== note.fileUrl) return fileMissingResponse(request);
 
-  const ensured = review ? { relativePath: note.fileUrl, available: Boolean(await verifyStoredObject(note.fileUrl)) } : await ensureNoteFile(note);
+  const ensured = review ? { relativePath: note.fileUrl, available: Boolean(await verifyStoredObject(note.fileUrl)), restored: false } : await ensureNoteFile(note);
 
   if (!ensured.available) return fileMissingResponse(request);
   const file = await openStoredFile(ensured.relativePath);
   if (!file) return fileMissingResponse(request);
 
+  // PDFs can be saved directly from the embedded viewer, so the file
+  // endpoint must never serve an unstamped alternative to the download route.
+  const extension = ensured.restored ? "pdf" : note.fileType;
+  const verified = note.status === "PUBLISHED" && Boolean(note.verifiedAt);
   try {
-    return new Response(file.stream, {
+    const copy = await watermarkedDownload(file.stream, extension, verified);
+    const filename = note.title.replace(/[^\w\- ]+/g, "") || "note";
+    return new Response(copy.stream, {
       headers: {
-        "Content-Type":
-          file.contentType ??
-          (note.fileType === "pdf" ? "application/pdf" : "application/octet-stream"),
-        "Content-Disposition": "inline",
+        "Content-Type": copy.contentType,
+        "Content-Disposition": `${extension === "pdf" ? "inline" : "attachment"}; filename="${filename} - ${verificationLabel(verified)}.${extension}"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch (error) {
+  } catch {
     await file.stream.cancel().catch(() => {});
-    throw error;
+    return jsonError("Unable to prepare the verification-stamped copy. The original is unchanged.", 422);
   }
 }

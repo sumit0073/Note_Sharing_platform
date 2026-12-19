@@ -25,14 +25,16 @@ export function NoteCard({ note, searchId }: { note: NoteCardData; searchId?: st
     <article className="rounded-2xl border border-line bg-paper p-5 shadow-[0_1px_0_rgba(28,25,21,0.04)]">
       <div className="mb-3 flex items-center justify-between gap-3 text-xs uppercase tracking-wide text-muted">
         <span>{note.subject.name}</span>
-        <span className={note.verifiedAt ? "rounded-full bg-leaf px-2 py-1 text-forest-dark" : "rounded-full bg-amber-100 px-2 py-1 text-amber-900"}>{note.verifiedAt ? "Verified" : "Unverified"}</span>
         <span>
           {RESOURCE_TYPE_LABELS[note.resourceType as ResourceType] ?? note.resourceType}
         </span>
       </div>
-      <Link href={href} className="font-serif text-xl leading-snug hover:text-forest">
-        {note.title}
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={href} className="font-serif text-xl leading-snug hover:text-forest">
+          {note.title}
+        </Link>
+        <span className={note.verifiedAt ? "rounded-full bg-leaf px-2 py-1 text-xs font-medium text-forest-dark" : "rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900"}>{note.verifiedAt ? "Verified" : "Unverified"}</span>
+      </div>
       <p className="mt-2 line-clamp-2 text-sm text-muted">{note.description}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
         <span>★ {note.avgRating.toFixed(1)}</span>

@@ -319,7 +319,7 @@ export default function UploadForm({ revisionOfId }: { revisionOfId?: string }) 
                   </span>
                 </span>
                 <span className="mt-5 text-xs uppercase tracking-[0.16em] text-muted">
-                  PDF · DOC · PPT · Maximum 50 MB
+                  PDF · DOC · DOCX · PPT · PPTX · TXT · Maximum 50 MB
                 </span>
               </label>
             ) : (
