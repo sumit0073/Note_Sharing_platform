@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { ALLOWED_UPLOAD_CONTENT_TYPES } from "@/lib/notes-upload";
 import { BlobUploadDenied, blobUploadClientError } from "@/lib/blob-upload-errors";
 import { requireActiveUser } from "@/lib/session";
+import { canSubmitRevision } from "@/lib/permissions";
 import { isBlobStorageEnabled } from "@/lib/storage";
 import { MAX_FILE_SIZE } from "@/lib/constants";
 import { NextResponse } from "next/server";
@@ -55,6 +56,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (!note) {
           throw new BlobUploadDenied(400, "pending reservation not found for caller");
         }
+        if (note.revisionOfId && !canSubmitRevision(gate.user.role)) throw new BlobUploadDenied(403, "revision permission revoked");
         if (pathname !== note.fileUrl) {
           throw new BlobUploadDenied(400, "pathname does not match reserved fileUrl");
         }
@@ -67,12 +69,13 @@ export async function POST(request: Request): Promise<NextResponse> {
           tokenPayload: JSON.stringify({
             noteId: note.id,
             userId: gate.user.id,
+            ...(note.revisionOfId ? { revisionOfId: note.revisionOfId } : {}),
           }),
         };
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
         if (!tokenPayload) return;
-        const payload = JSON.parse(tokenPayload) as { noteId?: string; userId?: string };
+        const payload = JSON.parse(tokenPayload) as { noteId?: string; userId?: string; revisionOfId?: string };
         if (!payload.noteId || !payload.userId) return;
 
         // Recheck current eligibility and reservation in the publication itself:
@@ -84,9 +87,10 @@ export async function POST(request: Request): Promise<NextResponse> {
             status: "PENDING",
             uploadPending: true,
             fileUrl: blob.pathname,
-            uploader: { is: { status: "ACTIVE" } },
+            revisionOfId: payload.revisionOfId ?? null,
+            uploader: { is: { status: "ACTIVE", ...(payload.revisionOfId ? { role: { in: ["TEACHER", "ASSISTANT_ADMIN", "ADMIN"] } } : {}) } },
           },
-          data: { status: "PUBLISHED", uploadPending: false },
+          data: { status: payload.revisionOfId ? "PENDING" : "PUBLISHED", uploadPending: false },
         });
       },
     });

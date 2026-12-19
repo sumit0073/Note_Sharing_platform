@@ -62,7 +62,7 @@ export default function LoginPage() {
         <BrandLogo size="lg" showTagline align="center" />
       </div>
       <h1 className="font-serif text-4xl">Welcome back</h1>
-      <p className="mt-2 text-muted">Sign in to upload, bookmark, and rate notes.</p>
+      <p className="mt-2 text-muted">One sign-in for students, teachers, assistant admins, and admins.</p>
       <Suspense>
         <LoginForm />
       </Suspense>

@@ -1,4 +1,5 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
+import { ROLES, type Role } from "@/lib/constants";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/db";
@@ -43,7 +44,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email.toLowerCase() },
         });
-        if (!user) return null;
+        if (!user || !ROLES.includes(user.role as Role)) return null;
 
         const valid = await compare(parsed.data.password, user.passwordHash);
         if (!valid) return null;
@@ -59,7 +60,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: user.id,
           email: user.email,
           name: user.name,
-          role: user.role as "STUDENT" | "ADMIN",
+          role: user.role as Role,
           status: user.status,
           sessionVersion: user.sessionVersion,
         };
@@ -109,7 +110,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         session.user.id = String(token.id);
-        session.user.role = token.role as "STUDENT" | "ADMIN";
+        session.user.role = token.role as Role;
         session.user.status = String(token.status);
       }
       return session;

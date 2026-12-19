@@ -18,7 +18,7 @@ import { POST as upload } from "@/app/api/blob/upload/route";
 
 const reservation = {
   id: "note-1", uploaderId: "owner-1", status: "PENDING",
-  fileUrl: "note-1/file.pdf", fileSize: 100, uploadPending: true, uploaderStatus: "ACTIVE",
+  fileUrl: "note-1/file.pdf", fileSize: 100, uploadPending: true, revisionOfId: null as string | null, uploaderStatus: "ACTIVE",
 };
 let current: typeof reservation;
 let beforeWrite: () => void;

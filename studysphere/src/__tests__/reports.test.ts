@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   active: vi.fn(), admin: vi.fn(), note: vi.fn(), existing: vi.fn(),
   create: vi.fn(), find: vi.fn(), update: vi.fn(), remove: vi.fn(), suspend: vi.fn(),
 }));
-vi.mock("@/lib/session", () => ({ requireActiveUser: mocks.active, requireAdminUser: mocks.admin }));
+vi.mock("@/lib/session", () => ({ requireActiveUser: mocks.active, requireModeratorUser: mocks.admin }));
 vi.mock("@/lib/db", () => ({ prisma: {
   note: { findUnique: mocks.note },
   report: { findFirst: mocks.existing, create: mocks.create, findUnique: mocks.find },
@@ -30,7 +30,7 @@ const moderate = () => PATCH(new Request("http://localhost/api/admin/reports", {
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.active.mockResolvedValue({ ok: true, user: { id: "u" } });
-  mocks.admin.mockResolvedValue({ ok: true, user: { id: "admin" } });
+  mocks.admin.mockResolvedValue({ ok: true, user: { id: "admin", role: "ADMIN" } });
   mocks.note.mockResolvedValue({ id: "n", status: "PUBLISHED" });
   mocks.existing.mockResolvedValue(null);
   mocks.find.mockResolvedValue({ id: "r", noteId: "n", note: { uploaderId: "author" } });

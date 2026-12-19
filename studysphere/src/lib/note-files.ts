@@ -12,6 +12,8 @@ type NoteFileRecord = {
   title: string;
   description: string;
   fileUrl: string;
+  verifiedAt?: Date | null;
+  revisionOfId?: string | null;
 };
 
 /**
@@ -30,6 +32,9 @@ export async function ensureNoteFile(note: NoteFileRecord): Promise<{
       return { relativePath: note.fileUrl, available: true, restored: false };
     }
   }
+
+  // Never reconstruct verified documents or teacher revisions from metadata: that would change content silently.
+  if (note.verifiedAt || note.revisionOfId) return { relativePath: note.fileUrl, available: false, restored: false };
 
   if (!isBlobStorageEnabled() && process.env.ALLOW_LOCAL_RESTORE !== "1") {
     return { relativePath: note.fileUrl, available: false, restored: false };

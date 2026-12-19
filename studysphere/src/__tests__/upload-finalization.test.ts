@@ -36,7 +36,7 @@ vi.mock("@/lib/db", () => ({ prisma: { note: {
   }),
 } } }));
 vi.mock("@/lib/session", () => ({
-  requireActiveUser: mocks.active, requireAdminUser: mocks.admin,
+  requireActiveUser: mocks.active, requireModeratorUser: mocks.admin,
 }));
 vi.mock("@/lib/storage", () => ({
   isBlobStorageEnabled: () => true,
@@ -77,9 +77,9 @@ describe("upload reservations and moderation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.note = { id: "note", uploaderId: "owner", status: "PENDING",
-      uploadPending: true, fileUrl: "note/file.pdf", fileSize: 100, uploaderStatus: "ACTIVE" };
+      uploadPending: true, revisionOfId: null, fileUrl: "note/file.pdf", fileSize: 100, uploaderStatus: "ACTIVE" };
     mocks.active.mockResolvedValue({ ok: true, user: { id: "owner" } });
-    mocks.admin.mockResolvedValue({ ok: true, user: { id: "admin" } });
+    mocks.admin.mockResolvedValue({ ok: true, user: { id: "admin", role: "ADMIN" } });
     mocks.verify.mockResolvedValue({ size: 100 });
   });
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { canSubmitRevision } from "@/lib/permissions";
 import { jsonError, jsonOk } from "@/lib/http";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { parseTags, notePrepareSchema } from "@/lib/notes-upload";
@@ -40,6 +41,13 @@ export async function POST(request: Request) {
   });
   if (!subject) return jsonError("Subject not found");
 
+  if (parsed.data.revisionOfId) {
+    if (!canSubmitRevision(gate.user.role)) return jsonError("Only teachers and moderators may submit revisions", 403);
+    const original = await prisma.note.findFirst({ where: { id: parsed.data.revisionOfId, status: "PUBLISHED", uploadPending: false }, select: { id: true, subjectId: true } });
+    if (!original) return jsonError("Original document is not available", 404);
+    if (original.subjectId !== subject.id) return jsonError("A revision must use the original subject", 400);
+  }
+
   const noteId = randomUUID();
   const relativePath = buildNoteRelativePath({
     noteId,
@@ -58,6 +66,7 @@ export async function POST(request: Request) {
       fileSize: parsed.data.fileSize,
       resourceType: parsed.data.resourceType,
       unit: parsed.data.unit,
+      ...(parsed.data.revisionOfId ? { revisionOfId: parsed.data.revisionOfId } : {}),
       uploaderId: gate.user.id,
       subjectId: subject.id,
       status: "PENDING",

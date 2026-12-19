@@ -42,6 +42,7 @@ describe("Blob completion publication authorization", () => {
         status: "PENDING",
         uploadPending: true,
         fileUrl: "note-1/file.pdf",
+        revisionOfId: null,
         uploader: { is: { status: "ACTIVE" } },
       },
       data: { status: "PUBLISHED", uploadPending: false },

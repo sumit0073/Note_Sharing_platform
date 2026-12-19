@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { canSubmitRevision } from "@/lib/permissions";
 import { jsonError, jsonOk } from "@/lib/http";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { parseTags } from "@/lib/notes-upload";
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
         description: note.description,
         fileType: note.fileType,
         resourceType: note.resourceType,
+        verifiedAt: note.verifiedAt,
         unit: note.unit,
         downloads: note.downloads,
         createdAt: note.createdAt,
@@ -76,6 +78,7 @@ export async function POST(request: Request) {
 
   const form = await request.formData();
   const parsed = noteUploadSchema.safeParse({
+    revisionOfId: form.get("revisionOfId") || undefined,
     title: form.get("title"),
     description: form.get("description"),
     subjectId: form.get("subjectId"),
@@ -101,6 +104,13 @@ export async function POST(request: Request) {
   });
   if (!subject) return jsonError("Subject not found");
 
+  if (parsed.data.revisionOfId) {
+    if (!canSubmitRevision(gate.user.role)) return jsonError("Only teachers and moderators may submit revisions", 403);
+    const original = await prisma.note.findFirst({ where: { id: parsed.data.revisionOfId, status: "PUBLISHED", uploadPending: false }, select: { id: true, subjectId: true } });
+    if (!original) return jsonError("Original document is not available", 404);
+    if (original.subjectId !== subject.id) return jsonError("A revision must use the original subject", 400);
+  }
+
   const noteId = randomUUID();
   const buffer = Buffer.from(await file.arrayBuffer());
   const stored = await saveNoteFile({
@@ -121,9 +131,10 @@ export async function POST(request: Request) {
       fileSize: file.size,
       resourceType: parsed.data.resourceType,
       unit: parsed.data.unit,
+      ...(parsed.data.revisionOfId ? { revisionOfId: parsed.data.revisionOfId } : {}),
       uploaderId: gate.user.id,
       subjectId: subject.id,
-      status: "PUBLISHED",
+      status: parsed.data.revisionOfId ? "PENDING" : "PUBLISHED",
       tags: {
         create: await Promise.all(
           tagNames.map(async (name) => {

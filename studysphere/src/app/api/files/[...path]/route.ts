@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { loginUrl, wantsHtml } from "@/lib/app-origin";
 import { requireActiveUser } from "@/lib/session";
+import { canModerate } from "@/lib/permissions";
+import { verifyStoredObject } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage";
 import { ensureNoteFile } from "@/lib/note-files";
 import { NextResponse } from "next/server";
@@ -33,14 +35,16 @@ export async function GET(
   const relative = segments.join("/");
   const noteId = segments[0];
   const note = await prisma.note.findFirst({
-    where: { id: noteId, status: "PUBLISHED" },
+    where: { id: noteId },
   });
   if (!note) return fileMissingResponse(request);
+  const review = note.status === "PENDING" && note.revisionOfId && !note.uploadPending && (canModerate(gate.user.role) || gate.user.id === note.uploaderId);
+  if (note.status !== "PUBLISHED" && !review) return fileMissingResponse(request);
 
   // Reject unrelated paths before any storage work.
   if (relative !== note.fileUrl) return fileMissingResponse(request);
 
-  const ensured = await ensureNoteFile(note);
+  const ensured = review ? { relativePath: note.fileUrl, available: Boolean(await verifyStoredObject(note.fileUrl)) } : await ensureNoteFile(note);
 
   if (!ensured.available) return fileMissingResponse(request);
   const file = await openStoredFile(ensured.relativePath);

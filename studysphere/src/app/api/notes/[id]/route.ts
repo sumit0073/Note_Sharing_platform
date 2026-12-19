@@ -3,8 +3,7 @@ import { prisma } from "@/lib/db";
 import { jsonError, jsonOk } from "@/lib/http";
 import { canReadNoteMetadata } from "@/lib/note-access";
 import { canManageNote } from "@/lib/permissions";
-import { requireActiveUser, requireAdminUser } from "@/lib/session";
-import { deleteStoredFile } from "@/lib/storage";
+import { requireActiveUser, requireModeratorUser } from "@/lib/session";
 
 export async function GET(
   _request: Request,
@@ -27,7 +26,7 @@ export async function GET(
     note?.status === "PENDING" &&
     session?.user?.id &&
     session.user.id !== note.uploaderId
-      ? await requireAdminUser()
+      ? await requireModeratorUser()
       : null;
 
   if (
@@ -80,6 +79,5 @@ export async function DELETE(
     where: { id },
     data: { status: "REMOVED", uploadPending: false },
   });
-  await deleteStoredFile(note.fileUrl);
   return jsonOk({ message: "Note removed" });
 }

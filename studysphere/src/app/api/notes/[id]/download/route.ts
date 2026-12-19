@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { loginUrl, wantsHtml } from "@/lib/app-origin";
 import { requireActiveUser } from "@/lib/session";
+import { canModerate } from "@/lib/permissions";
+import { verifyStoredObject } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage";
 import { ensureNoteFile } from "@/lib/note-files";
 import { NextResponse } from "next/server";
@@ -20,11 +22,12 @@ export async function GET(
   }
 
   const note = await prisma.note.findUnique({ where: { id } });
-  if (!note || note.status !== "PUBLISHED") {
+  const review = note?.status === "PENDING" && note.revisionOfId && !note.uploadPending && (canModerate(gate.user.role) || gate.user.id === note.uploaderId);
+  if (!note || (note.status !== "PUBLISHED" && !review)) {
     return jsonError("Note not found", 404);
   }
 
-  const ensured = await ensureNoteFile(note);
+  const ensured = review ? { relativePath: note.fileUrl, available: Boolean(await verifyStoredObject(note.fileUrl)) } : await ensureNoteFile(note);
   const file = ensured.available
     ? await openStoredFile(ensured.relativePath)
     : null;
@@ -39,7 +42,7 @@ export async function GET(
   }
 
   try {
-    await prisma.note.update({
+    if (!review) await prisma.note.update({
       where: { id },
       data: { downloads: { increment: 1 } },
     });

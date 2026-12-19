@@ -1,5 +1,11 @@
-export const ROLES = ["STUDENT", "ADMIN"] as const;
+export const ROLES = ["STUDENT", "TEACHER", "ASSISTANT_ADMIN", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
+export const ROLE_LABELS: Record<Role, string> = {
+  STUDENT: "Student",
+  TEACHER: "Teacher",
+  ASSISTANT_ADMIN: "Assistant admin",
+  ADMIN: "Admin",
+};
 
 export const USER_STATUSES = [
   "PENDING_VERIFICATION",

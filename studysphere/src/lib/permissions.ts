@@ -4,6 +4,21 @@ export function isAdmin(role?: string | null): boolean {
   return role === "ADMIN";
 }
 
+export function canModerate(role?: string | null): boolean {
+  return role === "ADMIN" || role === "ASSISTANT_ADMIN";
+}
+
+export function canSubmitRevision(role?: string | null): boolean {
+  return role === "TEACHER" || canModerate(role);
+}
+
+export function dashboardForRole(role?: string | null): string {
+  if (role === "ADMIN") return "/admin";
+  if (role === "ASSISTANT_ADMIN") return "/assistant-admin";
+  if (role === "TEACHER") return "/teacher";
+  return "/dashboard";
+}
+
 export function canUsePlatform(status?: string | null): boolean {
   return status === "ACTIVE";
 }
@@ -13,7 +28,7 @@ export function canManageNote(options: {
   userId?: string | null;
   uploaderId: string;
 }): boolean {
-  if (options.role === "ADMIN") return true;
+  if (canModerate(options.role)) return true;
   return Boolean(options.userId && options.userId === options.uploaderId);
 }
 

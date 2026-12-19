@@ -17,10 +17,10 @@ function request(body: unknown) {
 describe("admin user updates", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    mocks.requireAdminUser.mockResolvedValue({ ok: true });
+    mocks.requireAdminUser.mockResolvedValue({ ok: true, user: { id: "admin", role: "ADMIN" } });
   });
 
-  it.each([{}, { status: "SUSPENDED" }, { role: "ADMIN" }])(
+  it.each([{}, { status: "SUSPENDED" }, { role: "ADMIN" }, { role: "TEACHER" }, { role: "ASSISTANT_ADMIN" }])(
     "excludes credential material from the response for %j",
     async (changes) => {
       const record = {
@@ -42,7 +42,7 @@ describe("admin user updates", () => {
       expect(body).toEqual({ ok: true, data: JSON.parse(JSON.stringify(safeRecord)) });
       expect(JSON.stringify(body)).not.toContain(passwordHash);
       expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
-        where: { id: "target" }, data: changes,
+        where: { id: "target" }, data: Object.keys(changes).length ? { ...changes, sessionVersion: { increment: 1 } } : changes,
         select: expect.objectContaining({ id: true, role: true, status: true }),
       }));
     },

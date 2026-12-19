@@ -13,8 +13,10 @@ export type AdminReportRow = {
 
 export function AdminReportsClient({
   initialReports,
+  canSuspend,
 }: {
   initialReports: AdminReportRow[];
+  canSuspend: boolean;
 }) {
   const [reports, setReports] = useState(initialReports);
 
@@ -51,7 +53,7 @@ export function AdminReportsClient({
                 <button onClick={() => act(report.id, { status: "ACTIONED", removeNote: true })}>
                   Remove note
                 </button>
-                <button
+                {canSuspend && <button
                   onClick={() =>
                     act(report.id, {
                       status: "ACTIONED",
@@ -61,7 +63,7 @@ export function AdminReportsClient({
                   }
                 >
                   Suspend uploader
-                </button>
+                </button>}
               </div>
             </div>
           </article>

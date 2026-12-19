@@ -10,6 +10,7 @@ export type NoteCardData = {
   ratingCount: number;
   downloads: number;
   resourceType: string;
+  verifiedAt?: Date | string | null;
   tags?: string[];
   subject: { name: string; department: string };
   uploader?: { name: string };
@@ -24,6 +25,7 @@ export function NoteCard({ note, searchId }: { note: NoteCardData; searchId?: st
     <article className="rounded-2xl border border-line bg-paper p-5 shadow-[0_1px_0_rgba(28,25,21,0.04)]">
       <div className="mb-3 flex items-center justify-between gap-3 text-xs uppercase tracking-wide text-muted">
         <span>{note.subject.name}</span>
+        <span className={note.verifiedAt ? "rounded-full bg-leaf px-2 py-1 text-forest-dark" : "rounded-full bg-amber-100 px-2 py-1 text-amber-900"}>{note.verifiedAt ? "Verified" : "Unverified"}</span>
         <span>
           {RESOURCE_TYPE_LABELS[note.resourceType as ResourceType] ?? note.resourceType}
         </span>

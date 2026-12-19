@@ -55,6 +55,7 @@ export default async function LibraryPage() {
                 ratingCount: bookmark.note.ratings.length,
                 downloads: bookmark.note.downloads,
                 resourceType: bookmark.note.resourceType,
+                verifiedAt: bookmark.note.verifiedAt,
                 tags: bookmark.note.tags.map((entry) => entry.tag.name),
                 subject: bookmark.note.subject,
               }}

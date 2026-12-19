@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { dashboardForRole } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { NoteCard } from "@/components/note-card";
 import { requireActivePageUser } from "@/lib/session";
@@ -6,6 +8,7 @@ import { average } from "@/lib/utils";
 
 export default async function DashboardPage() {
   const user = await requireActivePageUser("/dashboard");
+  if (user.role !== "STUDENT") redirect(dashboardForRole(user.role));
 
   const [notes, bookmarks, ratings] = await Promise.all([
     prisma.note.findMany({
@@ -26,6 +29,7 @@ export default async function DashboardPage() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="font-serif text-4xl">Welcome back, {user.name?.split(" ")[0]}</h1>
+      <div className="mt-4 flex flex-wrap gap-3"><Link href="/upload" className="rounded-full bg-forest px-4 py-2 text-white">Upload document</Link><Link href="/support" className="rounded-full border border-line px-4 py-2">Support</Link></div>
       <div className="mt-8 grid gap-4 sm:grid-cols-4">
         {[
           ["Notes uploaded", notes.length],
@@ -58,6 +62,7 @@ export default async function DashboardPage() {
               ratingCount: note.ratings.length,
               downloads: note.downloads,
               resourceType: note.resourceType,
+              verifiedAt: note.verifiedAt,
               tags: note.tags.map((entry) => entry.tag.name),
               subject: note.subject,
             }}
