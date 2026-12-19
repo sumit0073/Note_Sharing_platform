@@ -56,7 +56,7 @@ vi.mock("@/auth", () => ({
 
 import { AuthError } from "next-auth";
 import { POST as registerPost } from "@/app/api/auth/register/route";
-import { loginAction } from "@/app/login/actions";
+import { loginAction, loginAttemptAction } from "@/app/login/actions";
 
 async function readJson(response: Response) {
   return response.json() as Promise<{
@@ -156,6 +156,16 @@ describe("loginAction Turnstile messaging", () => {
     await expect(loginAction(undefined, formData)).resolves.toBe(
       "Please complete the security check and try again.",
     );
+  });
+
+  it("resets Turnstile on successive identical login errors", async () => {
+    signIn.mockRejectedValue(Object.assign(new AuthError("CredentialsSignin"), { code: "turnstile" }));
+    const formData = new FormData();
+    const first = await loginAttemptAction({ resetSignal: 0 }, formData);
+    const second = await loginAttemptAction(first, formData);
+    expect(first.resetSignal).toBe(1);
+    expect(second.resetSignal).toBe(2);
+    expect(second.error).toBe(first.error);
   });
 
   it("completes sign-in when credentials and Turnstile are accepted", async () => {

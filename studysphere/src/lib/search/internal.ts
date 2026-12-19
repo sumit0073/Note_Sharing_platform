@@ -18,6 +18,7 @@ export type RankedNote = {
   description: string;
   fileType: string;
   resourceType: string;
+  verifiedAt?: Date | null;
   unit: string | null;
   downloads: number;
   createdAt: Date;
@@ -106,6 +107,7 @@ export async function searchCommunityNotes(
         description: note.description,
         fileType: note.fileType,
         resourceType: note.resourceType,
+        verifiedAt: note.verifiedAt,
         unit: note.unit,
         downloads: note.downloads,
         createdAt: note.createdAt,

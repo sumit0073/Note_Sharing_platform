@@ -2,12 +2,14 @@ import { auth, signOut } from "@/auth";
 import { BrandLogo } from "@/components/brand-logo";
 import { MobileNav, type MobileNavLink } from "@/components/mobile-nav";
 import Link from "next/link";
+import { dashboardForRole } from "@/lib/permissions";
 
 const desktopLinks = [
   { href: "/explore", label: "Explore" },
   { href: "/search", label: "Search" },
   { href: "/upload", label: "Upload" },
   { href: "/library", label: "Library" },
+  { href: "/support", label: "Support" },
 ];
 
 export async function SiteHeader() {
@@ -17,7 +19,7 @@ export async function SiteHeader() {
     ...desktopLinks,
     ...(session?.user
       ? [
-          { href: "/dashboard", label: "Dashboard" } satisfies MobileNavLink,
+          { href: dashboardForRole(session.user.role), label: "Dashboard" } satisfies MobileNavLink,
           { href: "/profile", label: "Profile" } satisfies MobileNavLink,
         ]
       : [
@@ -49,7 +51,7 @@ export async function SiteHeader() {
           <div className="hidden items-center gap-2 text-sm md:flex">
             {session?.user ? (
               <>
-                <Link href="/dashboard" className="text-muted hover:text-ink">
+                <Link href={dashboardForRole(session.user.role)} className="text-muted hover:text-ink">
                   {session.user.name}
                 </Link>
                 <form

@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 export type AdminNoteRow = {
   id: string;
   title: string;
   status: string;
+  verifiedAt: string | null;
+  revisionOfId: string | null;
+  uploadPending: boolean;
   downloads: number;
   uploader: { name: string; email: string };
   _count: { reports: number };
@@ -20,18 +24,22 @@ export function AdminNotesClient({ initialNotes }: { initialNotes: AdminNoteRow[
     setNotes(data.data ?? []);
   }
 
-  async function setStatus(id: string, status: string) {
-    await fetch("/api/admin/notes", {
+  const [error, setError] = useState("");
+  async function act(id: string, body: Record<string, string | boolean>) {
+    setError("");
+    const response = await fetch("/api/admin/notes", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, ...body }),
     });
+    if (!response.ok) { setError((await response.json()).error ?? "Moderation failed"); return; }
     await load();
   }
 
   return (
     <section>
-      <h1 className="font-serif text-3xl">Notes</h1>
+      <h1 className="font-serif text-3xl">Document verification & moderation</h1>
+      {error && <p role="alert" className="mt-3 text-terracotta">{error}</p>}
       <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-paper">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
@@ -46,13 +54,14 @@ export function AdminNotesClient({ initialNotes }: { initialNotes: AdminNoteRow[
           <tbody>
             {notes.map((note) => (
               <tr key={note.id} className="border-b border-line/70">
-                <td className="p-3">{note.title}</td>
+                <td className="p-3"><Link className="text-forest underline" href={`/notes/${note.id}`}>{note.title}</Link>{note.revisionOfId && <p className="text-xs text-muted">Revision</p>}</td>
                 <td className="p-3">{note.uploader.name}</td>
-                <td className="p-3">{note.status}</td>
+                <td className="p-3">{note.status}<p className="text-xs">{note.uploadPending ? "Uploading" : note.verifiedAt ? "Verified" : "Unverified"}</p></td>
                 <td className="p-3">{note._count.reports}</td>
                 <td className="p-3 space-x-2">
-                  <button onClick={() => setStatus(note.id, "REMOVED")}>Remove</button>
-                  <button onClick={() => setStatus(note.id, "PUBLISHED")}>Publish</button>
+                  {note.status !== "REMOVED" && <button onClick={() => { if (window.confirm("Hide this document from readers?")) void act(note.id, { status: "REMOVED" }); }}>Remove</button>}
+                  {!note.uploadPending && note.status !== "REMOVED" && !note.verifiedAt && (note.status === "PUBLISHED" || note.revisionOfId) && <button onClick={() => { if (window.confirm("Confirm you reviewed the actual document for accuracy and suitability?")) void act(note.id, { verify: true }); }}>Verify{note.revisionOfId ? " & publish" : ""}</button>}
+                  {!note.uploadPending && !note.revisionOfId && note.status === "PENDING" && <button onClick={() => act(note.id, { status: "PUBLISHED" })}>Publish unverified</button>}
                 </td>
               </tr>
             ))}

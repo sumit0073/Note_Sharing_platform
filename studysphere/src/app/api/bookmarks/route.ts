@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db";
+import { canReadNoteMetadata } from "@/lib/note-access";
 import { jsonError, jsonOk } from "@/lib/http";
 import { createNoteBookmark } from "@/lib/bookmarks";
 import { requireActiveUser } from "@/lib/session";
+import { externalSource, normalizeExternalResource } from "@/lib/search/external-source";
 import { z } from "zod";
 
 const createSchema = z.object({
@@ -11,7 +13,7 @@ const createSchema = z.object({
     .object({
       title: z.string().min(1),
       url: z.string().url(),
-      domain: z.string().min(1),
+      domain: z.string().optional(),
       description: z.string().optional(),
       sourceType: z.string().optional(),
     })
@@ -36,7 +38,20 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  return jsonOk(bookmarks);
+  const visibleBookmarks = bookmarks
+    .filter((bookmark) => !bookmark.note || canReadNoteMetadata({
+      status: bookmark.note.status,
+      uploaderId: bookmark.note.uploaderId,
+      viewerId: gate.user.id,
+      viewerRole: gate.user.role,
+    }))
+    .map((bookmark) => ({
+      ...bookmark,
+      external: bookmark.external ? normalizeExternalResource(bookmark.external) : null,
+    }))
+    .filter((bookmark) => bookmark.note || bookmark.external);
+
+  return jsonOk(visibleBookmarks);
 }
 
 export async function POST(request: Request) {
@@ -57,15 +72,17 @@ export async function POST(request: Request) {
   }
 
   if (!parsed.data.external) return jsonError("External resource is required");
+  const source = externalSource(parsed.data.external.url);
+  if (!source) return jsonError("External URL must use HTTP or HTTPS");
   const resource = await prisma.externalResource.upsert({
     where: { url: parsed.data.external.url },
-    update: {},
+    update: source,
     create: {
       title: parsed.data.external.title,
       url: parsed.data.external.url,
-      domain: parsed.data.external.domain,
+      domain: source.domain,
       description: parsed.data.external.description ?? "",
-      sourceType: parsed.data.external.sourceType ?? "educational",
+      sourceType: source.sourceType,
     },
   });
 

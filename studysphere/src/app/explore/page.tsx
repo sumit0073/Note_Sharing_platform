@@ -53,6 +53,7 @@ export default async function ExplorePage() {
               ratingCount: note.ratings.length,
               downloads: note.downloads,
               resourceType: note.resourceType,
+              verifiedAt: note.verifiedAt,
               tags: note.tags.map((entry) => entry.tag.name),
               subject: note.subject,
               uploader: note.uploader,

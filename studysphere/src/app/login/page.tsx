@@ -1,22 +1,20 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { useActionState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { PasswordInput } from "@/components/password-input";
 import { TurnstileField } from "@/components/turnstile-field";
-import { loginAction } from "./actions";
+import { loginAttemptAction } from "./actions";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const [resetSignal, setResetSignal] = useState(0);
-  const [error, action, pending] = useActionState(loginAction, undefined);
-
-  useEffect(() => {
-    if (error) setResetSignal((value) => value + 1);
-  }, [error]);
+  const [{ error, resetSignal }, action, pending] = useActionState(
+    loginAttemptAction,
+    { error: undefined, resetSignal: 0 },
+  );
 
   return (
     <>
@@ -64,7 +62,7 @@ export default function LoginPage() {
         <BrandLogo size="lg" showTagline align="center" />
       </div>
       <h1 className="font-serif text-4xl">Welcome back</h1>
-      <p className="mt-2 text-muted">Sign in to upload, bookmark, and rate notes.</p>
+      <p className="mt-2 text-muted">One sign-in for students, teachers, assistant admins, and admins.</p>
       <Suspense>
         <LoginForm />
       </Suspense>

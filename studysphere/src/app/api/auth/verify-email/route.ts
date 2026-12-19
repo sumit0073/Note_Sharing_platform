@@ -8,19 +8,37 @@ export async function POST(request: Request) {
 
   const record = await prisma.verificationToken.findUnique({
     where: { token },
-    include: { user: true },
   });
   if (!record || record.expiresAt < new Date()) {
     return jsonError("This verification link is invalid or has expired");
   }
 
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: record.userId },
-      data: { emailVerified: new Date(), status: "ACTIVE" },
-    }),
-    prisma.verificationToken.deleteMany({ where: { userId: record.userId } }),
-  ]);
+  const tokenInvalid = new Error("Verification token no longer valid");
+  try {
+    const activated = await prisma.$transaction(async (tx) => {
+      const activation = await tx.user.updateMany({
+        where: {
+          id: record.userId,
+          status: "PENDING_VERIFICATION",
+          verificationTokens: { some: { token, expiresAt: { gte: new Date() } } },
+        },
+        data: { emailVerified: new Date(), status: "ACTIVE" },
+      });
+      if (activation.count !== 1) return false;
+
+      const consumed = await tx.verificationToken.deleteMany({
+        where: { token, userId: record.userId, expiresAt: { gte: new Date() } },
+      });
+      // Abort the activation if the token was concurrently revoked or expired.
+      if (consumed.count !== 1) throw tokenInvalid;
+      await tx.verificationToken.deleteMany({ where: { userId: record.userId } });
+      return true;
+    });
+    if (!activated) return jsonError("This verification link is no longer valid for this account");
+  } catch (error) {
+    if (error === tokenInvalid) return jsonError("This verification link is no longer valid for this account");
+    throw error;
+  }
 
   return jsonOk({ message: "Email verified. You can now sign in." });
 }

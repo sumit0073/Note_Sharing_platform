@@ -34,6 +34,7 @@ export const resetPasswordSchema = z.object({
 });
 
 export const noteUploadSchema = z.object({
+  revisionOfId: z.string().trim().min(1).max(100).optional(),
   title: z.string().trim().min(4).max(160),
   description: z.string().trim().min(10).max(2000),
   subjectId: z.string().min(1, "Subject is required"),

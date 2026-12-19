@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/http";
-import { canUsePlatform, isAdmin, type SessionUser } from "@/lib/permissions";
+import { canUsePlatform, isAdmin, canModerate, dashboardForRole, type SessionUser } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import type { NextResponse } from "next/server";
 
@@ -84,4 +84,27 @@ export async function requireActivePageUser(nextPath: string): Promise<ActiveUse
     redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
   return result.user;
+}
+
+/** Admin pages must authorize before reading data, independently of layouts. */
+export async function requireAdminPageUser(nextPath: string): Promise<ActiveUser> {
+  const user = await requireActivePageUser(nextPath);
+  if (!isAdmin(user.role)) redirect("/dashboard");
+  return user;
+}
+
+
+// Assistant administrators can moderate content, but cannot manage accounts or system settings.
+export async function requireModeratorUser(): Promise<GuardOk | GuardFail> {
+  const result = await loadCurrentUser();
+  if (result.state !== "ok" || !canModerate(result.user.role)) {
+    return { ok: false, response: jsonError("Forbidden", 403) };
+  }
+  return { ok: true, user: result.user };
+}
+
+export async function requireModeratorPageUser(nextPath: string): Promise<ActiveUser> {
+  const user = await requireActivePageUser(nextPath);
+  if (!canModerate(user.role)) redirect(dashboardForRole(user.role));
+  return user;
 }

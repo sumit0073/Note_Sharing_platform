@@ -98,9 +98,10 @@ That enables:
 - forgot password
 - password reset
 
-Without `RESEND_API_KEY` / `EMAIL_FROM` no mail is sent; outside production the
-register and forgot-password responses return the link directly so local
-development still works. Production responses never include those links.
+Without `RESEND_API_KEY` / `EMAIL_FROM` no mail is sent. Password reset requires
+email delivery in every environment; reset links are never returned in HTTP
+responses. Registration responses still return verification links outside
+production.
 
 ## Cloudflare Turnstile
 

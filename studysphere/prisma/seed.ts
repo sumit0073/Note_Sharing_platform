@@ -17,6 +17,7 @@ async function main() {
   // Resolved before any deletion so a missing credential aborts without data loss.
   const adminCredentials = readAdminCredentials();
 
+  await prisma.supportTicket.deleteMany();
   await prisma.rating.deleteMany();
   await prisma.bookmark.deleteMany();
   await prisma.report.deleteMany();

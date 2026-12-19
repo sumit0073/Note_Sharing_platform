@@ -1,3 +1,5 @@
+import { canModerate } from "@/lib/permissions";
+
 /**
  * Who may read note metadata (title, description, fileUrl path, etc.).
  * File bytes stay behind the separate auth-gated /api/files route.
@@ -12,7 +14,7 @@ export function canReadNoteMetadata(options: {
   if (options.status === "PUBLISHED") return true;
   if (options.status === "PENDING") {
     if (!options.viewerId) return false;
-    if (options.viewerRole === "ADMIN") return true;
+    if (canModerate(options.viewerRole)) return true;
     return options.viewerId === options.uploaderId;
   }
   return false;

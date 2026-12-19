@@ -3,8 +3,7 @@ import { prisma } from "@/lib/db";
 import { jsonError, jsonOk } from "@/lib/http";
 import { canReadNoteMetadata } from "@/lib/note-access";
 import { canManageNote } from "@/lib/permissions";
-import { requireActiveUser } from "@/lib/session";
-import { deleteStoredFile } from "@/lib/storage";
+import { requireActiveUser, requireModeratorUser } from "@/lib/session";
 
 export async function GET(
   _request: Request,
@@ -22,13 +21,21 @@ export async function GET(
     },
   });
 
+  // Only the administrator exception needs a live role/status check.
+  const adminGate =
+    note?.status === "PENDING" &&
+    session?.user?.id &&
+    session.user.id !== note.uploaderId
+      ? await requireModeratorUser()
+      : null;
+
   if (
     !note ||
     !canReadNoteMetadata({
       status: note.status,
       uploaderId: note.uploaderId,
       viewerId: session?.user?.id,
-      viewerRole: session?.user?.role,
+      viewerRole: adminGate?.ok ? adminGate.user.role : undefined,
     })
   ) {
     return jsonError("Note not found", 404);
@@ -70,8 +77,7 @@ export async function DELETE(
 
   await prisma.note.update({
     where: { id },
-    data: { status: "REMOVED" },
+    data: { status: "REMOVED", uploadPending: false },
   });
-  await deleteStoredFile(note.fileUrl);
   return jsonOk({ message: "Note removed" });
 }

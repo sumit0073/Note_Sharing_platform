@@ -10,6 +10,7 @@ export type NoteCardData = {
   ratingCount: number;
   downloads: number;
   resourceType: string;
+  verifiedAt?: Date | string | null;
   tags?: string[];
   subject: { name: string; department: string };
   uploader?: { name: string };
@@ -28,9 +29,12 @@ export function NoteCard({ note, searchId }: { note: NoteCardData; searchId?: st
           {RESOURCE_TYPE_LABELS[note.resourceType as ResourceType] ?? note.resourceType}
         </span>
       </div>
-      <Link href={href} className="font-serif text-xl leading-snug hover:text-forest">
-        {note.title}
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={href} className="font-serif text-xl leading-snug hover:text-forest">
+          {note.title}
+        </Link>
+        <span className={note.verifiedAt ? "rounded-full bg-leaf px-2 py-1 text-xs font-medium text-forest-dark" : "rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900"}>{note.verifiedAt ? "Verified" : "Unverified"}</span>
+      </div>
       <p className="mt-2 line-clamp-2 text-sm text-muted">{note.description}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
         <span>★ {note.avgRating.toFixed(1)}</span>

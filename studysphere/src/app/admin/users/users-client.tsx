@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ROLES, ROLE_LABELS } from "@/lib/constants";
 
 export type AdminUserRow = {
   id: string;
@@ -51,7 +52,9 @@ export function AdminUsersClient({ initialUsers }: { initialUsers: AdminUserRow[
                   <div>{user.name}</div>
                   <div className="text-xs text-muted">{user.email}</div>
                 </td>
-                <td className="p-3">{user.role}</td>
+                <td className="p-3"><select aria-label={`Role for ${user.name}`} value={user.role} onChange={(e) => { if (window.confirm("Change this account’s role? Its current sessions will be revoked.")) void patch(user.id, { role: e.target.value }); }} className="rounded border border-line bg-paper p-1">
+                  {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
+                </select></td>
                 <td className="p-3">{user.status}</td>
                 <td className="p-3">{user._count.notes}</td>
                 <td className="p-3 space-x-2">

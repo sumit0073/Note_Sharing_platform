@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { originFromRequest } from "@/lib/app-origin";
+import { canModerate } from "@/lib/permissions";
 
 export const proxy = auth((req) => {
   const { pathname } = req.nextUrl;
@@ -11,12 +12,12 @@ export const proxy = auth((req) => {
     if (!isLoggedIn) {
       return NextResponse.redirect(new URL("/login", origin));
     }
-    if (req.auth?.user.role !== "ADMIN") {
+    if (!canModerate(req.auth?.user.role)) {
       return NextResponse.redirect(new URL("/dashboard", origin));
     }
   }
 
-  const protectedPaths = ["/dashboard", "/upload", "/library", "/profile"];
+  const protectedPaths = ["/dashboard", "/upload", "/library", "/profile", "/teacher", "/assistant-admin", "/support"];
   if (protectedPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
     if (!isLoggedIn) {
       const login = new URL("/login", origin);
@@ -40,5 +41,8 @@ export const config = {
     "/admin/:path*",
     "/profile",
     "/profile/:path*",
+    "/teacher",
+    "/assistant-admin",
+    "/support",
   ],
 };

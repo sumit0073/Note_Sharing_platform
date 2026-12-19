@@ -37,3 +37,11 @@ export async function loginAction(_prev: string | undefined, formData: FormData)
     throw error;
   }
 }
+
+export async function loginAttemptAction(
+  previous: { error?: string; resetSignal: number },
+  formData: FormData,
+) {
+  const error = await loginAction(previous.error, formData);
+  return { error, resetSignal: previous.resetSignal + 1 };
+}

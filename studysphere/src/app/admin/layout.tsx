@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
-import { isAdmin } from "@/lib/permissions";
-import { requireActivePageUser } from "@/lib/session";
+import { requireModeratorPageUser } from "@/lib/session";
 
 const items = [
   { href: "/admin", label: "Overview" },
@@ -19,17 +17,17 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireActivePageUser("/admin");
-  if (!isAdmin(user.role)) redirect("/dashboard");
+  const user = await requireModeratorPageUser("/admin");
+  const visibleItems = user.role === "ADMIN" ? items : items.filter((item) => ["/admin/notes", "/admin/reports"].includes(item.href));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BrandLogo size="sm" showWordmark />
-        <p className="text-xs uppercase tracking-[0.2em] text-terracotta">Admin</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-terracotta">{user.role === "ADMIN" ? "Admin" : "Assistant admin"}</p>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        {items.map((item) => (
+        {[...visibleItems, { href: "/admin/support", label: "User queries" }].map((item) => (
           <Link
             key={item.href}
             href={item.href}
