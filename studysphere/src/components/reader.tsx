@@ -170,6 +170,7 @@ export function Reader({
   }
   function navigate(next: number) {
     setSelection(null);
+    container.current?.scrollTo({top:0});
     setPage(Math.min(pdf?.numPages ?? 1, Math.max(1, Math.trunc(next))));
   }
   function jump(s: Suggestion) {
@@ -231,7 +232,7 @@ export function Reader({
         className={`grid gap-4 ${review ? "lg:grid-cols-[minmax(0,1fr)_350px]" : ""}`}
       >
         <div className="min-w-0 overflow-hidden rounded-2xl border bg-parchment">
-          <div ref={container} className="min-h-[65vh] overflow-auto p-3">
+          <div ref={container} className="h-[65vh] overflow-auto p-3">
             <div className="flex w-max min-w-full justify-center">
               {loading && <p className="p-10">Loading document…</p>}
               {pdf && (
@@ -373,6 +374,7 @@ export function Reader({
                 onClick={() => {
                   setArea((v) => !v);
                   setSelection(null);
+                  container.current?.scrollTo({top:0});
                 }}
                 className={`rounded-full border px-3 py-1 ${area ? "bg-leaf" : ""}`}
               >
