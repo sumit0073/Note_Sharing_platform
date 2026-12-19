@@ -1,22 +1,20 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { useActionState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { PasswordInput } from "@/components/password-input";
 import { TurnstileField } from "@/components/turnstile-field";
-import { loginAction } from "./actions";
+import { loginAttemptAction } from "./actions";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const [resetSignal, setResetSignal] = useState(0);
-  const [error, action, pending] = useActionState(loginAction, undefined);
-
-  useEffect(() => {
-    if (error) setResetSignal((value) => value + 1);
-  }, [error]);
+  const [{ error, resetSignal }, action, pending] = useActionState(
+    loginAttemptAction,
+    { error: undefined, resetSignal: 0 },
+  );
 
   return (
     <>

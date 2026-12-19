@@ -1,3 +1,4 @@
+import { requireAdminUser } from "@/lib/session";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -27,23 +28,31 @@ export default async function NotePage({
       ratings: true,
     },
   });
+  // Only the administrator exception needs a live role/status check.
+  const adminGate =
+    note?.status === "PENDING" &&
+    session?.user?.id &&
+    session.user.id !== note.uploaderId
+      ? await requireAdminUser()
+      : null;
+
   if (
     !note ||
     !canReadNoteMetadata({
       status: note.status,
       uploaderId: note.uploaderId,
       viewerId: session?.user?.id,
-      viewerRole: session?.user?.role,
+      viewerRole: adminGate?.ok ? adminGate.user.role : undefined,
     })
   ) {
     notFound();
   }
 
   const avgRating = average(note.ratings.map((r) => r.rating));
-  const ensured = session?.user ? await ensureNoteFile(note) : null;
+  const ensured = session?.user && note.status === "PUBLISHED" ? await ensureNoteFile(note) : null;
   const fileUrl = ensured?.relativePath ?? note.fileUrl;
   const previewUrl = `/api/files/${fileUrl}`;
-  const fileAvailable = Boolean(ensured?.file);
+  const fileAvailable = Boolean(ensured?.available);
 
   return (
     <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1.4fr_0.8fr]">

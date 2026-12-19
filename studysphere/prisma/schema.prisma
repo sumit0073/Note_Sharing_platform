@@ -13,6 +13,7 @@ model User {
   id            String    @id @default(cuid())
   name          String
   email         String    @unique
+  sessionVersion Int       @default(0)
   passwordHash  String
   role          String    @default("STUDENT")
   status        String    @default("PENDING_VERIFICATION")
@@ -80,6 +81,8 @@ model Note {
   subjectId    String
   subject      Subject  @relation(fields: [subjectId], references: [id])
   status       String   @default("PUBLISHED")
+  // Only fresh Blob reservations are eligible; moderation revokes this flag.
+  uploadPending Boolean @default(false)
   downloads    Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -125,6 +128,8 @@ model Bookmark {
   @@index([userId])
 }
 
+// One OPEN report per user/note is enforced by the partial unique SQL index
+// in migration 20261111120000_unique_open_reports (not expressible in Prisma 6).
 model Report {
   id         String    @id @default(cuid())
   noteId     String

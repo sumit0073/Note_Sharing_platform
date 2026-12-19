@@ -27,6 +27,7 @@ async function main() {
       status: "ACTIVE",
       emailVerified: new Date(),
       passwordHash,
+      sessionVersion: { increment: 1 },
     },
     create: {
       name,
