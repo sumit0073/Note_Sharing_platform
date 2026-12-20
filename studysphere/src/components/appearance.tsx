@@ -163,27 +163,13 @@ export function ThemeToggle() {
 }
 
 export function Appearance() {
-  const theme = useSyncExternalStore(subscribe, preference, () => "system" as ThemePreference);
   const animation = useSyncExternalStore(subscribe, animationPreference, () => DEFAULT_THEME_ANIMATION);
   return (
     <div>
       <h2 className="font-serif text-2xl">Appearance</h2>
-      <p className="text-sm text-muted">Theme and animation preferences are saved in this browser.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {(["light", "dark", "system"] as const).map((v) => (
-          <button
-            key={v}
-            aria-pressed={theme === v}
-            onClick={() => applyTheme(v)}
-            className={`rounded-full border px-4 py-2 capitalize ${theme === v ? "bg-leaf text-forest-dark" : ""}`}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
-      <fieldset className="mt-6 min-w-0">
+      <fieldset className="mt-4 min-w-0">
         <legend className="font-medium">Theme transition animation</legend>
-        <p className="mt-1 text-sm text-muted">Choose how the page changes when you use the theme button.</p>
+        <p className="mt-1 text-sm text-muted">Choose how the page changes when you use the theme button. Your choice is saved in this browser.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {([
             { value: "curtain", title: "Curtain", description: "An organic wave sweeps across the page." },
