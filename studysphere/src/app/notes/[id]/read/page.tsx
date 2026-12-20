@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { ensureNoteFile } from "@/lib/note-files";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { DocumentActivityTracker } from "@/components/document-activity-tracker";
 import { Reader } from "@/components/reader";
 export default async function Page({
   params,
@@ -16,10 +17,11 @@ export default async function Page({
   }>;
 }) {
   const { id } = await params;
-  await requireActivePageUser(`/notes/${id}/read`);
+  const user = await requireActivePageUser(`/notes/${id}/read`);
   const q = await searchParams;
   const note = await prisma.note.findFirst({
     where: { id, status: "PUBLISHED" },
+    include: { subject: { select: { name: true } } },
   });
   if (!note) notFound();
   const file = await ensureNoteFile(note);
@@ -27,6 +29,7 @@ export default async function Page({
   if (!file.available || type !== "pdf")
     return (
       <section className="mx-auto max-w-3xl p-8">
+        {file.available && <DocumentActivityTracker userId={user.id} document={{ id, title: note.title, subject: note.subject.name, format: type }} />}
         <Link href={`/notes/${id}`} className="text-forest underline">
           Back to document
         </Link>
@@ -49,9 +52,11 @@ export default async function Page({
   return (
     <Reader
       id={id}
+      viewerId={user.id}
+      subject={note.subject.name}
       title={note.title}
       url={`/api/files/${file.relativePath}`}
-      initialPage={Math.max(1, Math.min(10000, Number(q.page) || 1))}
+      initialPage={Math.max(1, Math.min(10000, Math.trunc(Number(q.page)) || 1))}
       initialReview={q.review === "1"}
       initialSuggestion={q.suggestion}
     />

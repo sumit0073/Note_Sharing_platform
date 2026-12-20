@@ -108,3 +108,8 @@ a {
     to { transform: translateX(0); opacity: 1; }
   }
 }
+
+/* Dashboard activity expands from its card; native dialog handles focus and Escape. */
+dialog.dashboard-activity-dialog[open] {
+  animation: none;
+}

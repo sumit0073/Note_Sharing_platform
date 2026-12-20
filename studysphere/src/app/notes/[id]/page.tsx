@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { NoteActions } from "@/components/note-actions";
+import { DocumentActivityTracker } from "@/components/document-activity-tracker";
 import { canReadNoteMetadata } from "@/lib/note-access";
 import { ensureNoteFile } from "@/lib/note-files";
 import { average, formatBytes, timeAgo } from "@/lib/utils";
@@ -78,6 +79,7 @@ export default async function NotePage({
 
   return (
     <section className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1.4fr_0.8fr]">
+      {session?.user?.id && note.status === "PUBLISHED" && <DocumentActivityTracker userId={session.user.id} document={{ id: note.id, title: note.title, subject: note.subject.name, format: downloadFormat }} />}
       <div>
         <p className="text-sm text-muted">
           {note.subject.department} · {note.subject.name}

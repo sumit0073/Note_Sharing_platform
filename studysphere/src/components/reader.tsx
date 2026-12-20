@@ -9,8 +9,11 @@ import {
   type Suggestion,
 } from "@/components/suggestion-list";
 import "pdfjs-dist/web/pdf_viewer.css";
+import { DocumentActivityTracker } from "@/components/document-activity-tracker";
 export function Reader({
   id,
+  viewerId,
+  subject,
   title,
   url,
   initialPage,
@@ -18,6 +21,8 @@ export function Reader({
   initialSuggestion,
 }: {
   id: string;
+  viewerId: string;
+  subject: string;
   title: string;
   url: string;
   initialPage: number;
@@ -201,6 +206,7 @@ export function Reader({
   }
   return (
     <section className="mx-auto max-w-[1600px] px-3 py-4">
+      {pdf && <DocumentActivityTracker userId={viewerId} document={{ id, title, subject, format: "pdf" }} page={page} totalPages={pdf.numPages} />}
       <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border bg-paper p-3">
         <Link href={`/notes/${id}`} className="text-sm text-forest">
           ← Details
