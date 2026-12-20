@@ -1,15 +1,20 @@
 import { prisma } from "@/lib/db";
 import { NoteCard } from "@/components/note-card";
 import { SearchForm } from "@/components/search-form";
+import { auth } from "@/auth";
+import { requireActivePageUser } from "@/lib/session";
+import { Workspace } from "@/components/workspace";
 import { average } from "@/lib/utils";
 
 export default async function ExplorePage() {
+  const session = await auth();
+  const user = session?.user ? await requireActivePageUser("/explore") : null;
   const [notes, subjects] = await Promise.all([
     prisma.note.findMany({
       where: { status: "PUBLISHED" },
       include: {
         subject: true,
-        uploader: { select: { name: true } },
+        uploader: { select: { name: true, id: true } },
         tags: { include: { tag: true } },
         ratings: true,
       },
@@ -19,12 +24,15 @@ export default async function ExplorePage() {
     prisma.subject.findMany({ orderBy: { name: "asc" } }),
   ]);
 
-  return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+  const content = (
+    <section className="mx-auto max-w-6xl px-4 py-5">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="font-serif text-4xl">Explore</h1>
-          <p className="mt-2 text-muted">Browse community notes by popularity, or search across notes and the web.</p>
+          <p className="mt-2 text-muted">
+            Browse community notes by popularity, or search across notes and the
+            web.
+          </p>
         </div>
         <div className="w-full md:max-w-md">
           <SearchForm />
@@ -45,8 +53,11 @@ export default async function ExplorePage() {
         {notes.map((note) => (
           <NoteCard
             key={note.id}
+            viewerId={user?.id}
             note={{
               id: note.id,
+              uploaderId: note.uploaderId,
+              fileType: note.fileType,
               title: note.title,
               description: note.description,
               avgRating: average(note.ratings.map((r) => r.rating)),
@@ -62,5 +73,12 @@ export default async function ExplorePage() {
         ))}
       </div>
     </section>
+  );
+  return user ? (
+    <Workspace user={user} active="/explore">
+      {content}
+    </Workspace>
+  ) : (
+    content
   );
 }
