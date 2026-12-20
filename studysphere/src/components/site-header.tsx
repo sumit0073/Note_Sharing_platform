@@ -1,4 +1,5 @@
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
+import type { Session } from "next-auth";
 import { BrandLogo } from "@/components/brand-logo";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/appearance";
@@ -16,8 +17,7 @@ const desktopLinks = [
   { href: "/support", label: "Support" },
 ];
 
-export async function SiteHeader() {
-  const session = await auth();
+export function SiteHeader({ session }: { session: Session | null }) {
 
   const mobileLinks: MobileNavLink[] = session?.user
     ? mobileWorkspaceLinks(session.user.role)

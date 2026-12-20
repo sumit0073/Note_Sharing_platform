@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { auth } from "@/auth";
 import { Newsreader, Source_Sans_3 } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { SiteHeader } from "@/components/site-header";
@@ -32,7 +33,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Reuse the authenticated server session for the header and the client provider.
+  const session = await auth();
   return (
     <html
       lang="en"
@@ -45,8 +48,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: "(function(){try{var t=localStorage.getItem('studysphere-theme');if(t==='light'||t==='dark'||t==='system')document.documentElement.dataset.theme=t;}catch(e){}})();" }} />
       </head>
       <body className="min-h-full flex flex-col bg-parchment text-ink">
-        <Providers>
-          <SiteHeader />
+        <Providers session={session}>
+          <SiteHeader session={session} />
           <main className="flex-1">{children}</main>
           <SiteFooter />
         </Providers>
