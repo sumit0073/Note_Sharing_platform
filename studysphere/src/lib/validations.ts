@@ -53,12 +53,26 @@ export const reportSchema = z.object({
   details: z.string().trim().max(500).optional(),
 });
 
-export const profileSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  department: z.string().trim().max(80).optional(),
-  semester: z.coerce.number().int().min(1).max(8).optional().nullable(),
-  bio: z.string().trim().max(400).optional(),
-});
+// Profile updates are deliberately partial; editing one settings section must
+// not overwrite another. Email, role and verification fields are not editable.
+const optionalText = (max: number) =>
+  z.string().trim().max(max).transform((value) => value || null).nullable().optional();
+
+export const profileSchema = z
+  .strictObject({
+    name: z.string().trim().min(2).max(80).optional(),
+    department: optionalText(80),
+    semester: z.union([
+      z.number().int().min(1).max(8),
+      z.string().regex(/^[1-8]$/).transform(Number),
+    ]).nullable().optional(),
+    bio: optionalText(400),
+    institution: optionalText(150),
+    program: optionalText(100),
+    designation: optionalText(100),
+    teachingExperience: optionalText(80),
+  })
+  .refine((value) => Object.keys(value).length > 0, "No profile changes provided");
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(1).max(200),

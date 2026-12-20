@@ -162,11 +162,11 @@ export function ThemeToggle() {
   );
 }
 
-export function Appearance() {
+export function Appearance({ showHeading = true }: { showHeading?: boolean } = {}) {
   const animation = useSyncExternalStore(subscribe, animationPreference, () => DEFAULT_THEME_ANIMATION);
   return (
     <div>
-      <h2 className="font-serif text-2xl">Appearance</h2>
+      {showHeading && <h2 className="font-serif text-2xl">Appearance</h2>}
       <fieldset className="mt-4 min-w-0">
         <legend className="font-medium">Theme transition animation</legend>
         <p className="mt-1 text-sm text-muted">Choose how the page changes when you use the theme button. Your choice is saved in this browser.</p>
