@@ -10,16 +10,15 @@ Next.js · TypeScript · Tailwind CSS · Auth.js · Prisma · **PostgreSQL (Neon
 
 ## Setup (local)
 
-1. Copy `.env.example` → `.env` and set a PostgreSQL `DATABASE_URL` + matching `DIRECT_URL` (Neon free tier or any Postgres).
-2. Keep `UPLOAD_DIR=./uploads` for local files. Leave Blob tokens unset locally.
+1. Copy `.env.example` → `.env` and set a PostgreSQL `DATABASE_URL` + matching `DIRECT_URL` for a dedicated, disposable development database (Neon or local PostgreSQL). Follow the [root setup guide](../README.md#run-locally) for local auth and storage settings.
+2. Keep `UPLOAD_DIR=./uploads` for local files. Leave production Blob and email credentials unset locally.
 3. Install and migrate:
 
 ```bash
 cd studysphere
-npm install
+npm ci
 npx prisma generate
 npx prisma migrate deploy
-npx prisma db seed
 npm run dev
 ```
 
@@ -27,7 +26,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 > The previous SQLite file `prisma/dev.db` is retained as a local backup only. Prisma now targets PostgreSQL.
 
-### Demo accounts
+### Optional demo accounts (disposable database only)
+
+**Warning:** the seed deletes existing rows. Double-check that both database URLs target a newly created or explicitly disposable development database, never a shared or production database.
 
 The seed needs `ADMIN_EMAIL` and `ADMIN_PASSWORD` and refuses to run without them,
 so the admin credential is whatever you supply — there is no default:
@@ -60,7 +61,7 @@ email and rotates its password. Re-run it to recover a lost admin password.
 Configure these yourself before deploying:
 
 1. **Neon** — create a Postgres project; copy pooled URL → `DATABASE_URL`, direct URL → `DIRECT_URL`.
-2. Run migrations once against Neon: `npx prisma migrate deploy` (from your machine or CI), then optionally `npx prisma db seed`.
+2. After reviewing staging results and backup/rollback options, run migrations against the intended Neon database: `npx prisma migrate deploy` (from a maintainer-controlled machine or CI). Never run `npx prisma db seed` against production or shared data; use the first-admin procedure above only when appropriate.
 3. **Vercel** — import the repo / `studysphere` app root; set env vars from `.env.example`.
 4. **Vercel Blob** — create a **Private** store, connect it to the project (`BLOB_READ_WRITE_TOKEN` / store OIDC).
 5. Set `AUTH_SECRET` and production `AUTH_URL=https://www.studysphere.space`.
