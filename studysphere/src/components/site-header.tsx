@@ -1,5 +1,6 @@
 import { auth, signOut } from "@/auth";
 import { BrandLogo } from "@/components/brand-logo";
+import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/appearance";
 import { MobileNav, type MobileNavLink } from "@/components/mobile-nav";
 import Link from "next/link";
@@ -33,7 +34,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
       <div className="relative mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4">
-        <BrandLogo size="md" showTagline priority className="shrink-0" />
+        <BrandLogo size="md" showTagline priority className="min-w-0 shrink [&>span>span]:truncate" />
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 xl:gap-5">
           <nav
             className="hidden items-center gap-3 text-sm lg:flex xl:gap-5"
@@ -91,6 +92,7 @@ export async function SiteHeader() {
               </>
             )}
           </div>
+          {session?.user && <NotificationBell />}
           <ThemeToggle />
           <MobileNav
             links={mobileLinks}

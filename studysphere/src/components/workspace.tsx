@@ -1,6 +1,4 @@
-import Link from "next/link";
 import type { ActiveUser } from "@/lib/session";
-import { NotificationBell } from "@/components/notification-bell";
 import { WorkspaceSidebar } from "@/components/workspace-sidebar";
 
 export function Workspace({
@@ -20,16 +18,6 @@ export function Workspace({
         active={active}
       />
       <section className="min-w-0">
-        <div className="mb-4 flex items-center justify-end gap-3">
-          <NotificationBell />
-          <Link
-            href="/profile"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-leaf font-semibold text-forest-dark"
-            aria-label="Profile"
-          >
-            {user.name?.slice(0, 1).toUpperCase() ?? "U"}
-          </Link>
-        </div>
         {children}
       </section>
     </div>
