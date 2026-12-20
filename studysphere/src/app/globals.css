@@ -113,3 +113,46 @@ a {
 dialog.dashboard-activity-dialog[open] {
   animation: none;
 }
+
+/* Ink transition snapshots are stacked, not cross-faded: the real theme
+   follows the moving liquid boundary. Retracting reverses the same contour. */
+:root[data-ink-direction]::view-transition {
+  pointer-events: none;
+}
+:root[data-ink-direction]::view-transition-group(root) {
+  animation: none;
+}
+:root[data-ink-direction]::view-transition-image-pair(root) {
+  isolation: isolate;
+}
+:root[data-ink-direction]::view-transition-old(root),
+:root[data-ink-direction]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+}
+:root[data-ink-direction="dark"]::view-transition-old(root),
+:root[data-ink-direction="light"]::view-transition-new(root) {
+  z-index: 1;
+}
+:root[data-ink-direction="dark"]::view-transition-new(root),
+:root[data-ink-direction="light"]::view-transition-old(root) {
+  z-index: 2;
+  animation: study-ink-wave var(--study-ink-duration, 1000ms) linear both;
+}
+:root[data-ink-direction="light"]::view-transition-old(root) {
+  animation-direction: reverse;
+}
+.study-ink-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: #181a16;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ink-direction]::view-transition-old(root),
+  :root[data-ink-direction]::view-transition-new(root) {
+    animation: none;
+  }
+}

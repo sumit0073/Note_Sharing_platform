@@ -36,8 +36,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme="system"
+      suppressHydrationWarning
       className={`${newsreader.variable} ${sourceSans.variable} h-full antialiased`}
     >
+      <head>
+        {/* Set the existing preference before first paint, without waiting for hydration. */}
+        <script dangerouslySetInnerHTML={{ __html: "(function(){try{var t=localStorage.getItem('studysphere-theme');if(t==='light'||t==='dark'||t==='system')document.documentElement.dataset.theme=t;}catch(e){}})();" }} />
+      </head>
       <body className="min-h-full flex flex-col bg-parchment text-ink">
         <Providers>
           <SiteHeader />

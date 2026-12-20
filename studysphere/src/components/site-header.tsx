@@ -1,5 +1,6 @@
 import { auth, signOut } from "@/auth";
 import { BrandLogo } from "@/components/brand-logo";
+import { ThemeToggle } from "@/components/appearance";
 import { MobileNav, type MobileNavLink } from "@/components/mobile-nav";
 import Link from "next/link";
 import { dashboardForRole } from "@/lib/permissions";
@@ -31,11 +32,11 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="relative mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+      <div className="relative mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4">
         <BrandLogo size="md" showTagline priority className="shrink-0" />
-        <div className="ml-auto flex items-center gap-2 sm:gap-5">
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3 xl:gap-5">
           <nav
-            className="hidden items-center gap-5 text-sm lg:flex"
+            className="hidden items-center gap-3 text-sm lg:flex xl:gap-5"
             aria-label="Primary"
           >
             {desktopLinks.map((link) => (
@@ -58,7 +59,7 @@ export async function SiteHeader() {
               <>
                 <Link
                   href={dashboardForRole(session.user.role)}
-                  className="text-muted hover:text-ink"
+                  className="max-w-[120px] truncate text-muted hover:text-ink"
                 >
                   {session.user.name}
                 </Link>
@@ -90,6 +91,7 @@ export async function SiteHeader() {
               </>
             )}
           </div>
+          <ThemeToggle />
           <MobileNav
             links={mobileLinks}
             signedIn={Boolean(session?.user)}
