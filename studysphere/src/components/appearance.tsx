@@ -3,16 +3,27 @@
 import { Moon, Sun } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { INK_DURATION, THEME_KEY, inkFrames, parseTheme, resolveTheme, type ThemePreference, type ResolvedTheme, type InkPoint } from "@/lib/theme-ink";
+import { THEME_KEY, parseTheme, resolveTheme, type ThemePreference, type ResolvedTheme, type InkPoint } from "@/lib/theme-ink";
+import { DEFAULT_THEME_ANIMATION, THEME_ANIMATION_KEY, parseThemeAnimation, themeAnimationFrames, type ThemeAnimation } from "@/lib/theme-animation";
 
 const CHANGE = "studysphere:theme-change";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 let memoryTheme: ThemePreference = "system";
+let memoryAnimation: ThemeAnimation = DEFAULT_THEME_ANIMATION;
 let running = false;
 
 function preference(): ThemePreference {
   try { return parseTheme(localStorage.getItem(THEME_KEY) ?? memoryTheme); }
   catch { return memoryTheme; }
+}
+function animationPreference(): ThemeAnimation {
+  try { return parseThemeAnimation(localStorage.getItem(THEME_ANIMATION_KEY) ?? memoryAnimation); }
+  catch { return memoryAnimation; }
+}
+function applyThemeAnimation(animation: ThemeAnimation) {
+  memoryAnimation = animation;
+  try { localStorage.setItem(THEME_ANIMATION_KEY, animation); } catch { /* Keep the session preference. */ }
+  window.dispatchEvent(new Event(CHANGE));
 }
 function actualTheme(): ResolvedTheme {
   return resolveTheme(preference(), window.matchMedia(DARK_QUERY).matches);
@@ -26,9 +37,13 @@ function applyTheme(theme: ThemePreference) {
 function subscribe(callback: () => void) {
   const media = window.matchMedia(DARK_QUERY);
   const storage = (event: StorageEvent) => {
-    if (event.key !== THEME_KEY && event.key !== null) return;
-    memoryTheme = parseTheme(event.newValue);
-    document.documentElement.dataset.theme = preference();
+    if (event.key === THEME_KEY || event.key === null) {
+      memoryTheme = parseTheme(event.newValue);
+      document.documentElement.dataset.theme = preference();
+    } else if (event.key !== THEME_ANIMATION_KEY) return;
+    if (event.key === THEME_ANIMATION_KEY || event.key === null) {
+      memoryAnimation = parseThemeAnimation(event.newValue);
+    }
     callback();
   };
   window.addEventListener(CHANGE, callback);
@@ -63,7 +78,7 @@ async function animateTheme(theme: ResolvedTheme, origin: InkPoint) {
     return;
   }
   running = true;
-  const frames = inkFrames(origin, root.clientWidth || window.innerWidth, window.innerHeight);
+  const { frames, duration } = themeAnimationFrames(animationPreference(), origin, root.clientWidth || window.innerWidth, window.innerHeight);
   let committed = false;
   const commit = () => {
     if (!committed) {
@@ -77,7 +92,7 @@ async function animateTheme(theme: ResolvedTheme, origin: InkPoint) {
       style.dataset.studyInk = "true";
       style.textContent = `@keyframes study-ink-wave {${frames.map((frame) => `${(frame.offset * 100).toFixed(5)}% {clip-path:${frame.clipPath}}`).join("")}}`;
       root.dataset.inkDirection = theme;
-      root.style.setProperty("--study-ink-duration", `${INK_DURATION}ms`);
+      root.style.setProperty("--study-ink-duration", `${duration}ms`);
       document.head.appendChild(style);
       try {
         const transition = document.startViewTransition(commit);
@@ -103,7 +118,7 @@ async function animateTheme(theme: ResolvedTheme, origin: InkPoint) {
       try {
         if (reverse) commit();
         const wave = overlay.animate(frames, {
-          duration: INK_DURATION,
+          duration,
           easing: "linear",
           fill: "both",
           direction: reverse ? "reverse" : "normal",
@@ -149,10 +164,11 @@ export function ThemeToggle() {
 
 export function Appearance() {
   const theme = useSyncExternalStore(subscribe, preference, () => "system" as ThemePreference);
+  const animation = useSyncExternalStore(subscribe, animationPreference, () => DEFAULT_THEME_ANIMATION);
   return (
     <div>
       <h2 className="font-serif text-2xl">Appearance</h2>
-      <p className="text-sm text-muted">Theme preference for this browser.</p>
+      <p className="text-sm text-muted">Theme and animation preferences are saved in this browser.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {(["light", "dark", "system"] as const).map((v) => (
           <button
@@ -165,6 +181,34 @@ export function Appearance() {
           </button>
         ))}
       </div>
+      <fieldset className="mt-6 min-w-0">
+        <legend className="font-medium">Theme transition animation</legend>
+        <p className="mt-1 text-sm text-muted">Choose how the page changes when you use the theme button.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {([
+            { value: "curtain", title: "Curtain", description: "An organic wave sweeps across the page." },
+            { value: "veins", title: "Branching veins", description: "Thin tendrils spread and merge." },
+          ] as const).map((option) => (
+            <label
+              key={option.value}
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors hover:bg-parchment focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-forest ${animation === option.value ? "border-forest bg-leaf" : "bg-paper"}`}
+            >
+              <input
+                type="radio"
+                name="theme-animation"
+                value={option.value}
+                checked={animation === option.value}
+                onChange={() => applyThemeAnimation(option.value)}
+                className="mt-1 size-4 shrink-0 accent-forest"
+              />
+              <span className="min-w-0">
+                <span className="block font-medium text-ink">{option.title}</span>
+                <span className="mt-0.5 block text-sm text-muted">{option.description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }
