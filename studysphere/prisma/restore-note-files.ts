@@ -6,7 +6,8 @@
  *
  *   npm run db:restore-files
  */
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import {
   isBlobStorageEnabled,
   saveNoteFile,
@@ -14,7 +15,7 @@ import {
 } from "../src/lib/storage";
 import { buildSimplePdf } from "../src/lib/simple-pdf";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   if (!isBlobStorageEnabled() && process.env.ALLOW_LOCAL_RESTORE !== "1") {
