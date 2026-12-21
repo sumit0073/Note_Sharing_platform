@@ -1,8 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import { hash } from "bcryptjs";
 import { readAdminCredentials } from "./admin-env";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 /**
  * Non-destructive first-admin bootstrap, safe to run against a real database.
