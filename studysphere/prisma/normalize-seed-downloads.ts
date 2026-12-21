@@ -2,9 +2,10 @@
  * Replace padded demo download counts (from the original seed) with small
  * realistic numbers so the homepage stats match a 5-note catalog.
  */
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { createPrismaClient } from "../src/lib/prisma-client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const BY_COUNT: Array<{ from: number; to: number }> = [
   { from: 1203, to: 14 },
