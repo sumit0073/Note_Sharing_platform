@@ -1,10 +1,11 @@
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { createPrismaClient } from "../src/lib/prisma-client";
 import { hash } from "bcryptjs";
 import { saveNoteFile } from "../src/lib/storage";
 import { buildSimplePdf } from "../src/lib/simple-pdf";
 import { readAdminCredentials } from "./admin-env";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 async function main() {
   if (process.env.NODE_ENV === "production") {
