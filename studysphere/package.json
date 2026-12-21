@@ -25,10 +25,12 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@vercel/blob": "3.0.0",
     "@xmldom/xmldom": "0.9.12",
     "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
     "fflate": "0.8.4",
     "lucide-react": "^1.38.0",
     "next": "16.5.3",
@@ -47,10 +49,15 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
-    "prisma": "^6.19.3",
+    "prisma": "7.10.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }
